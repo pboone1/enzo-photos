@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Enzo Mari redux</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow: hidden;
+            background: #f2f2f2 url('images/background.png') center center / cover no-repeat fixed;
+            position: relative;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        img {
+            max-width: 100%;
+            cursor: pointer;
+            display: block;
+        }
+
+        img:hover {
+            filter: hue-rotate(90deg);
+        }
+
+        .credit {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 9999;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 8px 10px;
+            border-radius: 6px;
+        }
+
+        .pile-photo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: inline-block;
+            padding: 8px;
+            background: #fff;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
+            transform-origin: center;
+        }
+
+        .title-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2147483647;
+            background: rgba(255, 255, 255, 0.94);
+            color: #111;
+            border: 2px solid #fff;
+            padding: 18px 26px;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            user-select: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="credit">This website is based on the design of the <a href="https://enzomari.com/">Enzo Mari archive</a> by <a href="https://jon-l.com/">Jon Lucas</a>.</div>
+    <div id="title-box" class="title-box">PAIGE'S POSTCARDS</div>
+    
+    <script>
+        // define your "batch of images" in an array
+       var images = [
+                "<img src='images/100_0225.JPG'>",
+                "<img src='images/100_0523.JPG'>",
+                "<img src='images/100_0581.JPG'>",
+                "<img src='images/E0205F2D-7E7E-4014-B093-90FE53A6D1EC.jpg'>",
+                "<img src='images/IMG_0066.JPG'>",
+                "<img src='images/IMG_0494.JPG'>",
+                "<img src='images/IMG_0706.JPG'>",
+                "<img src='images/IMG_4947.JPG'>",
+                "<img src='images/IMG_5615.JPG'>",
+                "<img src='images/IMG_5617.JPG'>",
+                "<img src='images/IMG_5630.JPG'>",
+                "<img src='images/IMG_5642.JPG'>",
+                "<img src='images/IMG_5646.JPG'>",
+                "<img src='images/IMG_5658.JPG'>",
+                "<img src='images/IMG_5743.JPG'>",
+                "<img src='images/IMG_5993.JPG'>",
+                "<img src='images/IMG_5998.JPG'>",
+                "<img src='images/IMG_6028.JPG'>",
+                "<img src='images/IMG_6031.JPG'>",
+                "<img src='images/IMG_6033.JPG'>",
+                "<img src='images/IMG_6046.JPG'>",
+                "<img src='images/IMG_6053.JPG'>",
+            ]
+
+        // this function randomly picks an image from the batch
+        function random_image() {
+            return Math.floor(Math.random() * images.length);
+        }
+
+        // keep track of placed image rectangles so new ones do not overlap.
+        var placed_rectangles = [];
+
+        function rectangles_overlap(a, b) {
+            return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+        }
+
+        function has_overlap(candidate) {
+            var gap = 16;
+            var expanded_candidate = {
+                left: candidate.left - gap,
+                top: candidate.top - gap,
+                right: candidate.right + gap,
+                bottom: candidate.bottom + gap
+            };
+            for (var i = 0; i < placed_rectangles.length; i += 1) {
+                if (rectangles_overlap(expanded_candidate, placed_rectangles[i])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // this function adds the randomly-selected image to the page
+        function add_image() {
+
+            // first you make a new div for the image.
+            var new_image = document.createElement('div');
+
+            // then you set the div's inner-HTML, ie its content, to the chosen img tag
+            new_image.innerHTML = images[random_image()];
+
+            // make each image 30% larger than before.
+            // old range: 100-300, new range: 130-390.
+            var random_width = Math.floor(Math.random() * (390 - 130 + 1) + 130);
+            var random_width_pixels = random_width + "px";
+
+            // assign that random width to the new image
+            new_image.style.width = random_width_pixels;
+            new_image.className = "pile-photo";
+
+            // append first so dimensions are available, then place randomly without overlap.
+            new_image.style.visibility = "hidden";
+            document.body.prepend(new_image);
+
+            var image_width = new_image.offsetWidth;
+            var image_height = new_image.offsetHeight;
+            var viewport_width = window.innerWidth;
+            var viewport_height = window.innerHeight;
+            var attempts = 140;
+            var found_spot = false;
+            var padding = 10;
+            var random_left = 0;
+            var random_top = 0;
+
+            for (var attempt = 0; attempt < attempts; attempt += 1) {
+                random_left = Math.floor(Math.random() * Math.max(1, viewport_width - image_width - padding * 2)) + padding;
+                random_top = Math.floor(Math.random() * Math.max(1, viewport_height - image_height - padding * 2)) + padding;
+
+                var candidate = {
+                    left: random_left,
+                    top: random_top,
+                    right: random_left + image_width,
+                    bottom: random_top + image_height
+                };
+
+                if (!has_overlap(candidate)) {
+                    placed_rectangles.push(candidate);
+                    found_spot = true;
+                    break;
+                }
+            }
+
+            // if the screen fills up, reset and start a new sparse layout.
+            if (!found_spot) {
+                var existing_images = document.querySelectorAll('.pile-photo');
+                for (var j = 0; j < existing_images.length; j += 1) {
+                    existing_images[j].remove();
+                }
+                placed_rectangles = [];
+                random_left = Math.floor(Math.random() * Math.max(1, viewport_width - image_width - padding * 2)) + padding;
+                random_top = Math.floor(Math.random() * Math.max(1, viewport_height - image_height - padding * 2)) + padding;
+                placed_rectangles.push({
+                    left: random_left,
+                    top: random_top,
+                    right: random_left + image_width,
+                    bottom: random_top + image_height
+                });
+                document.body.prepend(new_image);
+            }
+
+            new_image.style.left = random_left + "px";
+            new_image.style.top = random_top + "px";
+            new_image.style.transform = "none";
+            new_image.style.visibility = "visible";
+            new_image.style.zIndex = (1000 + placed_rectangles.length).toString();
+
+            // last step! set up the click. 
+            // You want your image to 'listen' for clicks. When its clicked, it adds a new image.
+            new_image.addEventListener('click', add_image);
+        }
+
+        // so that the first image appears when the page load, run the function once.
+        add_image();
+
+        var title_box = document.getElementById('title-box');
+        title_box.addEventListener('click', function () {
+            title_box.remove();
+        });
+    </script>
+</body>
+
+</html>
